@@ -42,3 +42,21 @@ jobs:
           SUPABASE_URL: https://example.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: dummy
           AUTH_SECRET: dummy-secret-untuk-ci-minimal-32-karakter
+
+  docker-build:
+    name: Docker Build
+    needs: lint-build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repositori
+        uses: actions/checkout@v4
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Verifikasi Docker build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: valam:ci
