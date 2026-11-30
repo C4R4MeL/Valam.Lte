@@ -10,8 +10,7 @@ export function getRedirectPathByRole(role: UserRole): string {
   if (role === "buyer") {
     return "/katalog";
   }
-  // TODO VAL-15: arahkan supplier ke /dashboard setelah halaman dashboard tersedia.
-  return "/";
+  return "/dashboard";
 }
 
 export function getRoleLabel(role: UserRole): string {
