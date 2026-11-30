@@ -4,6 +4,7 @@ import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
+import { OrderProvider } from "@/context/OrderContext";
 
 export const metadata: Metadata = {
   title: "Valam — Platform B2B Minyak Nilam",
@@ -17,8 +18,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="font-sans antialiased min-h-screen flex flex-col">
         <AuthProvider>
           <CartProvider>
-            <Navbar />
-            <main className="flex-1">{children}</main>
+            <OrderProvider>
+              <Navbar />
+              <main className="flex-1">{children}</main>
+            </OrderProvider>
           </CartProvider>
         </AuthProvider>
       </body>
