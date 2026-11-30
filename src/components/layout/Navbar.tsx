@@ -53,6 +53,10 @@ export function Navbar() {
   }
 
   const cartCount = !isCartLoading ? totalItem : 0;
+  const navLinks =
+    !isLoading && user?.role === "supplier"
+      ? [...links, { href: "/dashboard", label: "Dashboard" }]
+      : links;
 
   return (
     <header className="sticky top-0 z-50 glass border-b border-border">
@@ -63,7 +67,7 @@ export function Navbar() {
 
         <div className="hidden md:flex items-center gap-6">
           <ul className="flex items-center gap-8">
-            {links.map((l) => (
+            {navLinks.map((l) => (
               <li key={l.href}>
                 <Link
                   href={l.href}
@@ -181,7 +185,7 @@ export function Navbar() {
       {open && (
         <div className="md:hidden border-t border-border bg-white px-6 py-4 space-y-4">
           <ul className="space-y-2">
-            {links.map((l) => (
+            {navLinks.map((l) => (
               <li key={l.href}>
                 <Link
                   href={l.href}
