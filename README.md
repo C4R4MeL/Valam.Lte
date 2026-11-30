@@ -80,15 +80,24 @@ Buka http://localhost:3000.
 
 ## Docker
 
-Image publik: https://hub.docker.com/r/USERNAME/valam
+Image publik: https://hub.docker.com/r/xirenaa/valam
 
 ```bash
 # jalankan dari Docker Hub
-docker run -p 3000:3000 USERNAME/valam:v1-UTS
+docker run -p 3000:3000 xirenaa/valam:v1-UAS
 
 # atau build sendiri
-docker build -t xirenaa/valam:v1-UTS .
-docker run -p 3000:3000 xirenaa/valam:v1-UTS
+docker build -t xirenaa/valam:v1-UAS .
+docker run -p 3000:3000 xirenaa/valam:v1-UAS
 ```
 
 Dockerfile memakai tiga tahap: `deps` (npm ci), `builder` (next build, output standalone), `runner` (node:20-alpine, user non-root, hanya berkas hasil build).
+
+## Alur Git & Scrum
+
+- **Format Branch**: `feat_<nama-fitur>/DD-MM-YYYY` dari `main`.
+- **Format Commit**: `<tipe>: <deskripsi huruf kecil> VAL-<n>` (`feat`, `chore`, atau `style`).
+- **Pull Request**: Setiap fitur digabungkan ke `main` melalui Pull Request dengan merge commit.
+- **Pembagian Sprint**:
+  - **Sprint 1 (`VAL-1` – `VAL-6`)**: Inisialisasi proyek, Docker, landing page, katalog produk, pencarian/filter, serta detail produk & Digital CoA.
+  - **Sprint 2 (`VAL-12` – `VAL-17`)**: Autentikasi simulasi, keranjang belanja, checkout & pesanan, dashboard supplier, traceability batch, serta finalisasi & dokumentasi.
