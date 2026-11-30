@@ -120,12 +120,20 @@ export function BatchTable({ products }: BatchTableProps) {
                         </div>
                       </td>
                       <td className="py-3.5 text-right">
-                        <Link
-                          href={`/katalog/${product.id}`}
-                          className="inline-flex items-center text-xs font-semibold text-primary hover:underline"
-                        >
-                          Lihat Detail
-                        </Link>
+                        <div className="inline-flex items-center justify-end gap-3">
+                          <Link
+                            href={`/traceability/${product.id}`}
+                            className="inline-flex items-center text-xs font-semibold text-valam-gold-600 hover:underline"
+                          >
+                            Traceability
+                          </Link>
+                          <Link
+                            href={`/katalog/${product.id}`}
+                            className="inline-flex items-center text-xs font-semibold text-primary hover:underline"
+                          >
+                            Lihat Detail
+                          </Link>
+                        </div>
                       </td>
                     </tr>
                   );

@@ -1,8 +1,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { Route } from "lucide-react";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ParameterGauge } from "@/components/marketplace/ParameterGauge";
 import { RadarChart } from "@/components/marketplace/RadarChart";
 import { CoAViewer } from "@/components/qc/CoAViewer";
@@ -91,8 +93,16 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
         </section>
       )}
 
-      <section className="mt-12">
-        <h2 className="mb-6 text-2xl font-bold text-primary">Certificate of Analysis</h2>
+      <section id="coa" className="mt-12">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <h2 className="text-2xl font-bold text-primary">Certificate of Analysis</h2>
+          <Button asChild variant="outline" className="bg-white">
+            <Link href={`/traceability/${product.id}`}>
+              <Route className="h-4 w-4" />
+              Lihat Jejak Asal
+            </Link>
+          </Button>
+        </div>
         <CoAViewer product={product} />
       </section>
     </div>
