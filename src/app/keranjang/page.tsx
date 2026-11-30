@@ -235,7 +235,6 @@ function KeranjangContent() {
               </div>
             </CardContent>
             <CardFooter className="flex-col gap-2">
-              {/* Halaman /checkout akan diimplementasikan pada tiket VAL-14. */}
               <Button asChild size="lg" className="w-full">
                 <Link href="/checkout">Lanjut ke Checkout</Link>
               </Button>
