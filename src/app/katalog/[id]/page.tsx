@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { Badge } from "@/components/ui/badge";
 import { ParameterGauge } from "@/components/marketplace/ParameterGauge";
 import { RadarChart } from "@/components/marketplace/RadarChart";
@@ -72,6 +73,8 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
               </div>
             ))}
           </dl>
+
+          <AddToCartButton product={product} showQtyInput className="mt-6" />
         </div>
       </div>
 
