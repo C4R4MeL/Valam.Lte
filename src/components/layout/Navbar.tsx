@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { ShoppingCart } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
+import { useCart } from "@/context/CartContext";
 import { getRoleLabel } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +20,7 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, isLoading, logout } = useAuth();
+  const { totalItem, isLoading: isCartLoading } = useCart();
 
   const [open, setOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -49,6 +52,8 @@ export function Navbar() {
     router.push("/");
   }
 
+  const cartCount = !isCartLoading ? totalItem : 0;
+
   return (
     <header className="sticky top-0 z-50 glass border-b border-border">
       <nav className="container flex h-16 items-center justify-between">
@@ -56,7 +61,7 @@ export function Navbar() {
           Valam
         </Link>
 
-        <div className="hidden md:flex items-center gap-8">
+        <div className="hidden md:flex items-center gap-6">
           <ul className="flex items-center gap-8">
             {links.map((l) => (
               <li key={l.href}>
@@ -72,6 +77,22 @@ export function Navbar() {
               </li>
             ))}
           </ul>
+
+          <Link
+            href="/keranjang"
+            aria-label="Keranjang belanja"
+            className={cn(
+              "relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-transparent transition-colors hover:bg-accent/20 hover:text-primary",
+              isActive("/keranjang") ? "text-primary bg-valam-green-50" : "text-muted-foreground"
+            )}
+          >
+            <ShoppingCart className="h-5 w-5" />
+            {cartCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground">
+                {cartCount}
+              </span>
+            )}
+          </Link>
 
           {!isLoading && !user && (
             <div className="flex items-center gap-2">
@@ -130,13 +151,31 @@ export function Navbar() {
           )}
         </div>
 
-        <button
-          className="md:hidden px-3 py-1.5 text-sm font-semibold text-primary"
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-        >
-          {open ? "Tutup" : "Menu"}
-        </button>
+        <div className="flex items-center gap-2 md:hidden">
+          <Link
+            href="/keranjang"
+            aria-label="Keranjang belanja"
+            className={cn(
+              "relative inline-flex h-9 w-9 items-center justify-center rounded-md transition-colors hover:bg-accent/20 hover:text-primary",
+              isActive("/keranjang") ? "text-primary bg-valam-green-50" : "text-muted-foreground"
+            )}
+          >
+            <ShoppingCart className="h-5 w-5" />
+            {cartCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground">
+                {cartCount}
+              </span>
+            )}
+          </Link>
+
+          <button
+            className="px-3 py-1.5 text-sm font-semibold text-primary"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? "Tutup" : "Menu"}
+          </button>
+        </div>
       </nav>
 
       {open && (

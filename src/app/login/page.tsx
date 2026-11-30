@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -16,19 +16,30 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/context/AuthContext";
 import { getRedirectPathByRole, isValidEmail } from "@/lib/auth";
 
-export default function LoginPage() {
+function getSafeRedirect(redirectParam: string | null): string | null {
+  if (!redirectParam) return null;
+  if (redirectParam.startsWith("/") && !redirectParam.startsWith("//")) {
+    return redirectParam;
+  }
+  return null;
+}
+
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, isLoading, login } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
+  const redirectTo = getSafeRedirect(searchParams.get("redirect"));
+
   useEffect(() => {
     if (!isLoading && user) {
-      router.replace(getRedirectPathByRole(user.role));
+      router.replace(redirectTo ?? getRedirectPathByRole(user.role));
     }
-  }, [isLoading, user, router]);
+  }, [isLoading, user, router, redirectTo]);
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -49,7 +60,7 @@ export default function LoginPage() {
       return;
     }
 
-    router.push(getRedirectPathByRole(result.user.role));
+    router.push(redirectTo ?? getRedirectPathByRole(result.user.role));
   }
 
   function fillDemoAccount(demoEmail: string) {
@@ -128,7 +139,8 @@ export default function LoginPage() {
           <CardContent className="p-4 text-xs text-valam-green-900 space-y-2">
             <p className="font-semibold">Akun Demo (Simulasi)</p>
             <p className="text-muted-foreground">
-              Kata sandi untuk kedua akun: <span className="font-mono font-semibold text-foreground">valam123</span>
+              Kata sandi untuk kedua akun:{" "}
+              <span className="font-mono font-semibold text-foreground">valam123</span>
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
               <Button
@@ -154,5 +166,19 @@ export default function LoginPage() {
         </Card>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="container py-16 text-center text-sm text-muted-foreground">
+          Memuat halaman masuk...
+        </div>
+      }
+    >
+      <LoginForm />
+    </Suspense>
   );
 }
