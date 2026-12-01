@@ -90,7 +90,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="container flex min-h-[calc(100vh-4rem)] items-center justify-center py-12">
+    <div className="container flex min-h-[calc(100vh-4rem)] items-center justify-center py-8 sm:py-12">
       <Card className="w-full max-w-md bg-white">
         <CardHeader>
           <CardTitle className="text-primary">Daftar Akun Valam</CardTitle>
@@ -112,7 +112,7 @@ export default function RegisterPage() {
 
             <div className="space-y-1.5">
               <span className="block text-sm font-medium">Peran Akun</span>
-              <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Pilih peran akun">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Pilih peran akun">
                 {ROLE_OPTIONS.map((opt) => {
                   const selected = role === opt.value;
                   return (

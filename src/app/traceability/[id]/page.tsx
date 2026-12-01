@@ -107,9 +107,9 @@ export default function TraceabilityPage({ params }: { params: { id: string } })
                     className="flex items-start gap-3 rounded-xl border border-zinc-100 bg-zinc-50/60 p-3"
                   >
                     <Icon className="mt-0.5 h-4 w-4 shrink-0 text-valam-green-500" />
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-xs text-muted-foreground">{item.label}</p>
-                      <p className="text-sm font-semibold text-foreground">
+                      <p className="break-words text-sm font-semibold text-foreground">
                         {item.value}
                       </p>
                     </div>

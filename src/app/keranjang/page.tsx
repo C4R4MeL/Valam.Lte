@@ -66,7 +66,7 @@ function KeranjangContent() {
     <div className="container py-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-primary">Keranjang Belanja</h1>
+          <h1 className="text-2xl font-bold text-primary sm:text-3xl">Keranjang Belanja</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {totalItem} batch terpilih · Total {totalKg} kg
           </p>
@@ -113,7 +113,7 @@ function KeranjangContent() {
                       />
                     </Link>
 
-                    <div className="flex flex-1 flex-col justify-between gap-3">
+                    <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <p className="font-mono text-xs text-muted-foreground">

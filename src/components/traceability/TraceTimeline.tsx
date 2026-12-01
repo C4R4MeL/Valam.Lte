@@ -71,7 +71,7 @@ function formatStageDate(dateStr: string | null): string {
 
 export function TraceTimeline({ stages }: { stages: TraceStage[] }) {
   return (
-    <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
+    <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-8">
       <div className="mb-6 border-b border-zinc-100 pb-4">
         <h2 className="text-xl font-bold text-primary">Linimasa Rantai Pasok</h2>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -107,7 +107,7 @@ export function TraceTimeline({ stages }: { stages: TraceStage[] }) {
                 <StageIcon className="h-5 w-5" />
               </div>
 
-              <div className="flex-1 rounded-xl border border-zinc-100 bg-zinc-50/50 p-4 sm:p-5">
+              <div className="min-w-0 flex-1 rounded-xl border border-zinc-100 bg-zinc-50/50 p-4 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
