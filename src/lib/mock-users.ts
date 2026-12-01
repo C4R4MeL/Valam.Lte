@@ -1,6 +1,6 @@
 import type { StoredUser } from "@/types/auth";
 
-// Data akun seed simulasi (tanpa backend; password disimpan apa adanya untuk demo).
+// Data akun seed demo untuk ensureDemoUsers() di server.
 export const mockUsers: StoredUser[] = [
   {
     id: "user-buyer-1",

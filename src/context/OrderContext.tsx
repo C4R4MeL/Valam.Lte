@@ -1,93 +1,125 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { useAuth } from "@/context/AuthContext";
 import type { CreateOrderInput, Order, OrderStatus } from "@/types/order";
 
-const ORDERS_STORAGE_KEY = "valam_orders";
+export type OrderActionResult =
+  | { ok: true; order: Order }
+  | { ok: false; error: string };
 
 type OrderContextValue = {
   orders: Order[];
   isLoading: boolean;
-  createOrder: (input: CreateOrderInput) => Order;
+  error: string | null;
+  createOrder: (input: CreateOrderInput) => Promise<OrderActionResult>;
   getOrderById: (orderId: string) => Order | undefined;
   getOrdersByUser: (userId: string) => Order[];
-  updateOrderStatus: (orderId: string, status: OrderStatus) => void;
+  updateOrderStatus: (
+    orderId: string,
+    status: OrderStatus
+  ) => Promise<OrderActionResult>;
 };
 
 const OrderContext = createContext<OrderContextValue | undefined>(undefined);
 
-function readOrdersFromStorage(): Order[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(ORDERS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (entry): entry is Order =>
-        typeof entry === "object" &&
-        entry !== null &&
-        "id" in entry &&
-        "userId" in entry &&
-        "items" in entry &&
-        typeof entry.id === "string" &&
-        typeof entry.userId === "string" &&
-        Array.isArray(entry.items)
-    );
-  } catch {
-    return [];
-  }
-}
-
-function generateOrderId(existingIds: Set<string>): string {
-  const now = new Date();
-  const yyyy = now.getFullYear();
-  const mm = String(now.getMonth() + 1).padStart(2, "0");
-  const dd = String(now.getDate()).padStart(2, "0");
-
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    const suffix = String(Math.floor(1000 + Math.random() * 9000));
-    const candidate = `VAL-ORD-${yyyy}${mm}${dd}-${suffix}`;
-    if (!existingIds.has(candidate)) {
-      return candidate;
-    }
-  }
-  return `VAL-ORD-${yyyy}${mm}${dd}-${String(Date.now()).slice(-4)}`;
-}
+type ApiOrderPayload = {
+  order?: Order;
+  orders?: Order[];
+  error?: string;
+};
 
 export function OrderProvider({ children }: { children: React.ReactNode }) {
+  const { user, isLoading: isAuthLoading } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setOrders(readOrdersFromStorage());
-    setIsLoading(false);
-  }, []);
+    if (isAuthLoading) return;
 
-  const persistOrders = useCallback((nextOrders: Order[]) => {
-    setOrders(nextOrders);
-    if (typeof window === "undefined") return;
-    window.localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(nextOrders));
-  }, []);
+    if (!user) {
+      setOrders([]);
+      setError(null);
+      setIsLoading(false);
+      return;
+    }
+
+    let active = true;
+    setIsLoading(true);
+    setError(null);
+
+    async function loadOrders() {
+      try {
+        const response = await fetch("/api/orders", { cache: "no-store" });
+        const data = (await response.json().catch(() => ({}))) as ApiOrderPayload;
+
+        if (!response.ok) {
+          if (active) {
+            setOrders([]);
+            setError(data.error ?? "Gagal memuat daftar pesanan.");
+          }
+          return;
+        }
+
+        if (active) {
+          setOrders(Array.isArray(data.orders) ? data.orders : []);
+        }
+      } catch {
+        if (active) {
+          setOrders([]);
+          setError("Tidak dapat terhubung ke server untuk memuat pesanan.");
+        }
+      } finally {
+        if (active) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    void loadOrders();
+    return () => {
+      active = false;
+    };
+  }, [isAuthLoading, user]);
 
   const createOrder = useCallback(
-    (input: CreateOrderInput): Order => {
-      const current = readOrdersFromStorage();
-      const existingIds = new Set(current.map((o) => o.id));
-      const defaultStatus: OrderStatus =
-        input.metodePembayaran === "cod" ? "diproses" : "menunggu_pembayaran";
+    async (input: CreateOrderInput): Promise<OrderActionResult> => {
+      try {
+        const response = await fetch("/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            items: input.items.map((item) => ({
+              productId: item.productId,
+              qty: item.qty,
+            })),
+            alamat: input.alamat,
+            metodePengiriman: input.metodePengiriman,
+            metodePembayaran: input.metodePembayaran,
+          }),
+        });
 
-      const newOrder: Order = {
-        ...input,
-        id: generateOrderId(existingIds),
-        status: input.status ?? defaultStatus,
-        createdAt: new Date().toISOString(),
-      };
+        const data = (await response.json().catch(() => ({}))) as ApiOrderPayload;
 
-      persistOrders([newOrder, ...current]);
-      return newOrder;
+        if (!response.ok || !data.order) {
+          return {
+            ok: false,
+            error: data.error ?? "Gagal membuat pesanan.",
+          };
+        }
+
+        const created = data.order;
+        setOrders((prev) => [created, ...prev]);
+        return { ok: true, order: created };
+      } catch {
+        return {
+          ok: false,
+          error: "Tidak dapat terhubung ke server. Coba lagi.",
+        };
+      }
     },
-    [persistOrders]
+    []
   );
 
   const getOrderById = useCallback(
@@ -103,13 +135,42 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateOrderStatus = useCallback(
-    (orderId: string, status: OrderStatus) => {
-      const nextOrders = orders.map((order) =>
-        order.id === orderId ? { ...order, status } : order
-      );
-      persistOrders(nextOrders);
+    async (
+      orderId: string,
+      status: OrderStatus
+    ): Promise<OrderActionResult> => {
+      try {
+        const response = await fetch(
+          `/api/orders/${encodeURIComponent(orderId)}`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status }),
+          }
+        );
+
+        const data = (await response.json().catch(() => ({}))) as ApiOrderPayload;
+
+        if (!response.ok || !data.order) {
+          return {
+            ok: false,
+            error: data.error ?? "Gagal memperbarui status pesanan.",
+          };
+        }
+
+        const updated = data.order;
+        setOrders((prev) =>
+          prev.map((order) => (order.id === orderId ? updated : order))
+        );
+        return { ok: true, order: updated };
+      } catch {
+        return {
+          ok: false,
+          error: "Tidak dapat terhubung ke server saat memperbarui status.",
+        };
+      }
     },
-    [orders, persistOrders]
+    []
   );
 
   return (
@@ -117,6 +178,7 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
       value={{
         orders,
         isLoading,
+        error,
         createOrder,
         getOrderById,
         getOrdersByUser,

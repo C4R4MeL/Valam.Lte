@@ -9,8 +9,7 @@ export type User = {
 };
 
 /**
- * Simulasi autentikasi sisi klien (tanpa backend).
- * Password disimpan apa adanya hanya untuk keperluan demo/simulasi lokal.
+ * Data akun seed demo untuk inisialisasi tabel users di database.
  */
 export type StoredUser = User & {
   password: string;

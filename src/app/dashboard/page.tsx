@@ -21,7 +21,12 @@ import { formatRupiah } from "@/lib/utils";
 
 function SupplierDashboardContent() {
   const { user } = useAuth();
-  const { orders, isLoading: isOrdersLoading, updateOrderStatus } = useOrders();
+  const {
+    orders,
+    isLoading: isOrdersLoading,
+    error: ordersError,
+    updateOrderStatus,
+  } = useOrders();
 
   const supplierProducts = useMemo(() => getSupplierProducts(user), [user]);
   const supplierOrders = useMemo(
@@ -97,6 +102,13 @@ function SupplierDashboardContent() {
         {isOrdersLoading ? (
           <div className="rounded-lg border border-border bg-white p-8 text-center text-sm text-muted-foreground">
             Memuat data pesanan masuk...
+          </div>
+        ) : ordersError ? (
+          <div
+            role="alert"
+            className="rounded-lg border border-error/30 bg-red-50 p-6 text-center text-sm text-error"
+          >
+            {ordersError}
           </div>
         ) : (
           <OrderTable

@@ -21,12 +21,33 @@ function SuksesContent() {
   const searchParams = useSearchParams();
   const orderId = searchParams.get("id") ?? "";
   const { user } = useAuth();
-  const { isLoading, getOrderById, updateOrderStatus } = useOrders();
+  const { isLoading, error, getOrderById } = useOrders();
 
   if (isLoading) {
     return (
       <div className="container py-16 text-center text-sm text-muted-foreground">
         Memuat detail pesanan...
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="container py-16">
+        <Card className="mx-auto max-w-lg bg-white text-center">
+          <CardContent className="flex flex-col items-center gap-4 py-12">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-error">
+              <AlertCircle className="h-7 w-7" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-primary">Gagal Memuat Pesanan</h1>
+              <p className="mt-1 text-sm text-muted-foreground">{error}</p>
+            </div>
+            <Button asChild>
+              <Link href="/katalog">Kembali ke Katalog</Link>
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -93,27 +114,21 @@ function SuksesContent() {
 
         {order.status === "menunggu_pembayaran" && (
           <Card className="border-valam-gold/40 bg-valam-gold-50">
-            <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-              <div className="space-y-1 text-sm">
-                <p className="font-semibold text-valam-brown-800">
-                  Instruksi Pembayaran Simulasi ({getPaymentLabel(order.metodePembayaran)})
-                </p>
-                <p className="text-xs text-valam-brown-700">
-                  {order.metodePembayaran === "virtual_account"
-                    ? `Nomor Virtual Account Simulasi: 8808${order.id.slice(-4)}123456`
-                    : "Rekening Bank Simulasi: BSI 7123456789 a.n. PT Valam Niaga Aceh"}
-                </p>
-                <p className="text-xs font-semibold text-primary">
-                  Nominal tagihan: {formatRupiah(order.total)}
-                </p>
-              </div>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => updateOrderStatus(order.id, "diproses")}
-              >
-                Simulasikan Pembayaran Lunas
-              </Button>
+            <CardContent className="space-y-1 p-5 text-sm">
+              <p className="font-semibold text-valam-brown-800">
+                Instruksi Pembayaran Simulasi ({getPaymentLabel(order.metodePembayaran)})
+              </p>
+              <p className="text-xs text-valam-brown-700">
+                {order.metodePembayaran === "virtual_account"
+                  ? `Nomor Virtual Account Simulasi: 8808${order.id.slice(-4)}123456`
+                  : "Rekening Bank Simulasi: BSI 7123456789 a.n. PT Valam Niaga Aceh"}
+              </p>
+              <p className="text-xs font-semibold text-primary">
+                Nominal tagihan: {formatRupiah(order.total)}
+              </p>
+              <p className="pt-1 text-xs text-muted-foreground">
+                Status pesanan akan diperbarui oleh supplier setelah pembayaran diverifikasi.
+              </p>
             </CardContent>
           </Card>
         )}
