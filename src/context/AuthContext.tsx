@@ -1,71 +1,50 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { mockUsers } from "@/lib/mock-users";
-import type { AuthResult, RegisterData, StoredUser, User } from "@/types/auth";
-
-const AUTH_STORAGE_KEY = "valam_auth";
-const USERS_STORAGE_KEY = "valam_users";
+import type { AuthResult, RegisterData, User } from "@/types/auth";
 
 type AuthContextValue = {
   user: User | null;
   isLoading: boolean;
-  login: (email: string, password: string) => AuthResult;
-  register: (data: RegisterData) => AuthResult;
-  logout: () => void;
+  login: (email: string, password: string) => Promise<AuthResult>;
+  register: (data: RegisterData) => Promise<AuthResult>;
+  logout: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-function toPublicUser(account: StoredUser): User {
-  return {
-    id: account.id,
-    nama: account.nama,
-    email: account.email,
-    role: account.role,
-    ...(account.perusahaan ? { perusahaan: account.perusahaan } : {}),
-  };
-}
+type ApiAuthPayload = {
+  user?: User | null;
+  error?: string;
+};
 
-function readStoredUsers(): StoredUser[] {
-  if (typeof window === "undefined") return [];
+async function postAuthRequest(
+  url: string,
+  payload: Record<string, unknown>
+): Promise<AuthResult> {
   try {
-    const raw = window.localStorage.getItem(USERS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as StoredUser[]) : [];
-  } catch {
-    return [];
-  }
-}
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
 
-function readAuthSession(): User | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (
-      typeof parsed === "object" &&
-      parsed !== null &&
-      "id" in parsed &&
-      "nama" in parsed &&
-      "email" in parsed &&
-      "role" in parsed
-    ) {
-      return parsed as User;
+    const data = (await response.json().catch(() => ({}))) as ApiAuthPayload;
+
+    if (!response.ok || !data.user) {
+      return {
+        ok: false,
+        error: data.error ?? "Terjadi kesalahan saat memproses autentikasi.",
+      };
     }
-    return null;
-  } catch {
-    return null;
-  }
-}
 
-function getAllUsers(): StoredUser[] {
-  const registered = readStoredUsers();
-  const seedEmails = new Set(mockUsers.map((u) => u.email.toLowerCase()));
-  const uniqueRegistered = registered.filter((u) => !seedEmails.has(u.email.toLowerCase()));
-  return [...mockUsers, ...uniqueRegistered];
+    return { ok: true, user: data.user };
+  } catch {
+    return {
+      ok: false,
+      error: "Tidak dapat terhubung ke server. Periksa koneksi Anda.",
+    };
+  }
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -73,77 +52,61 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    setUser(readAuthSession());
-    setIsLoading(false);
-  }, []);
+    let active = true;
 
-  const persistSession = useCallback((nextUser: User | null) => {
-    setUser(nextUser);
-    if (typeof window === "undefined") return;
-    if (nextUser) {
-      window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextUser));
-    } else {
-      window.localStorage.removeItem(AUTH_STORAGE_KEY);
+    async function loadSession() {
+      try {
+        const response = await fetch("/api/auth/me", { cache: "no-store" });
+        if (!response.ok) {
+          if (active) setUser(null);
+          return;
+        }
+        const data = (await response.json()) as ApiAuthPayload;
+        if (active) {
+          setUser(data.user ?? null);
+        }
+      } catch {
+        if (active) setUser(null);
+      } finally {
+        if (active) setIsLoading(false);
+      }
     }
+
+    void loadSession();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = useCallback(
-    (email: string, password: string): AuthResult => {
-      const normalizedEmail = email.trim().toLowerCase();
-      const matched = getAllUsers().find(
-        (u) => u.email.toLowerCase() === normalizedEmail && u.password === password
-      );
-
-      if (!matched) {
-        return { ok: false, error: "Email atau kata sandi salah." };
+    async (email: string, password: string): Promise<AuthResult> => {
+      const result = await postAuthRequest("/api/auth/login", { email, password });
+      if (result.ok) {
+        setUser(result.user);
       }
-
-      const publicUser = toPublicUser(matched);
-      persistSession(publicUser);
-      return { ok: true, user: publicUser };
+      return result;
     },
-    [persistSession]
+    []
   );
 
   const register = useCallback(
-    (data: RegisterData): AuthResult => {
-      const normalizedEmail = data.email.trim().toLowerCase();
-      const existing = getAllUsers().some(
-        (u) => u.email.toLowerCase() === normalizedEmail
-      );
-
-      if (existing) {
-        return { ok: false, error: "Email sudah terdaftar." };
+    async (data: RegisterData): Promise<AuthResult> => {
+      const result = await postAuthRequest("/api/auth/register", data);
+      if (result.ok) {
+        setUser(result.user);
       }
-
-      const perusahaan = data.perusahaan?.trim();
-      const newAccount: StoredUser = {
-        id: `user-${Date.now()}`,
-        nama: data.nama.trim(),
-        email: normalizedEmail,
-        role: data.role,
-        ...(perusahaan ? { perusahaan } : {}),
-        password: data.password,
-      };
-
-      if (typeof window !== "undefined") {
-        const registered = readStoredUsers();
-        window.localStorage.setItem(
-          USERS_STORAGE_KEY,
-          JSON.stringify([...registered, newAccount])
-        );
-      }
-
-      const publicUser = toPublicUser(newAccount);
-      persistSession(publicUser);
-      return { ok: true, user: publicUser };
+      return result;
     },
-    [persistSession]
+    []
   );
 
-  const logout = useCallback(() => {
-    persistSession(null);
-  }, [persistSession]);
+  const logout = useCallback(async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      setUser(null);
+    }
+  }, []);
 
   return (
     <AuthContext.Provider value={{ user, isLoading, login, register, logout }}>

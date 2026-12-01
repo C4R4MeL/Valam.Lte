@@ -32,6 +32,7 @@ function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const redirectTo = getSafeRedirect(searchParams.get("redirect"));
 
@@ -41,7 +42,7 @@ function LoginForm() {
     }
   }, [isLoading, user, router, redirectTo]);
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
 
@@ -54,7 +55,10 @@ function LoginForm() {
       return;
     }
 
-    const result = login(email, password);
+    setIsSubmitting(true);
+    const result = await login(email, password);
+    setIsSubmitting(false);
+
     if (!result.ok) {
       setError(result.error);
       return;
@@ -119,8 +123,8 @@ function LoginForm() {
                 />
               </div>
 
-              <Button type="submit" className="w-full">
-                Masuk
+              <Button type="submit" className="w-full" disabled={isSubmitting}>
+                {isSubmitting ? "Memproses..." : "Masuk"}
               </Button>
             </CardContent>
           </form>

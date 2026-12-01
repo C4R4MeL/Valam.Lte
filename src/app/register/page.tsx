@@ -42,6 +42,7 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (!isLoading && user) {
@@ -49,7 +50,7 @@ export default function RegisterPage() {
     }
   }, [isLoading, user, router]);
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
 
@@ -70,13 +71,15 @@ export default function RegisterPage() {
       return;
     }
 
-    const result = register({
+    setIsSubmitting(true);
+    const result = await register({
       nama,
       email,
       password,
       role,
       perusahaan,
     });
+    setIsSubmitting(false);
 
     if (!result.ok) {
       setError(result.error);
@@ -204,8 +207,8 @@ export default function RegisterPage() {
               />
             </div>
 
-            <Button type="submit" className="w-full">
-              Daftar
+            <Button type="submit" className="w-full" disabled={isSubmitting}>
+              {isSubmitting ? "Memproses..." : "Daftar"}
             </Button>
           </CardContent>
         </form>
