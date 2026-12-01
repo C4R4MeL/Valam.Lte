@@ -116,17 +116,42 @@ npm run dev
 
 Buka http://localhost:3000.
 
+## CI/CD
+
+Integrasi dan deployment otomatis dijalankan melalui GitHub Actions dan Vercel:
+
+- **GitHub Actions** (`.github/workflows/ci.yml`): Berjalan otomatis pada setiap `push` dan `pull_request` ke `main` dengan `permissions: contents: read` dan `concurrency` untuk membatalkan run lama pada ref yang sama.
+  - Job `lint-build`: Memasang dependensi (`npm ci`), lalu menjalankan `npm run lint`, `npx tsc --noEmit`, dan `npm run build` dengan variabel environment dummy agar build tidak bergantung pada rahasia asli.
+  - Job `docker-build` (`needs: lint-build`): Membangun image menggunakan Docker Buildx (`push: false`, tag `valam:ci`) untuk memastikan `Dockerfile` tetap valid.
+- **Deployment Vercel**: Setiap pembaruan pada branch `main` di-deploy otomatis ke produksi pada https://valam-lte.vercel.app.
+
+## Logging
+
+Aplikasi menggunakan custom structured JSON logger di sisi server (`src/lib/logger.ts`) tanpa library eksternal:
+
+- **Level Log**: `debug`, `info`, `warn`, dan `error` (level minimum diatur melalui `LOG_LEVEL`, default `info`).
+- **Redaksi Otomatis**: Field sensitif pada context (`password`, `token`, `authorization`, `cookie`, `key`) disamarkan secara rekursif menjadi `"[REDACTED]"`.
+- **Context & Wrapper**: Mendukung `logger.child({ route })` serta helper `withLogging(handler, routeName)` (`src/lib/with-logging.ts`) untuk mencatat masuknya request, mengukur durasi (`durationMs`), status respons, dan menangkap error tak terduga (status `500`).
+
+Contoh output satu baris JSON:
+
+```json
+{"timestamp":"2026-12-01T00:16:21.216Z","level":"info","message":"request selesai","route":"/api/health","method":"GET","status":200,"durationMs":3}
+```
+
 ## Docker
 
 Image publik: https://hub.docker.com/r/xirenaa/valam
 
+Pastikan variabel environment pada `.env.local` sudah terisi, lalu berikan ke kontainer melalui `--env-file .env.local`:
+
 ```bash
 # jalankan dari Docker Hub
-docker run -p 3000:3000 xirenaa/valam:v1-UAS
+docker run -p 3000:3000 --env-file .env.local xirenaa/valam:v1-UAS
 
 # atau build sendiri
 docker build -t xirenaa/valam:v1-UAS .
-docker run -p 3000:3000 xirenaa/valam:v1-UAS
+docker run -p 3000:3000 --env-file .env.local xirenaa/valam:v1-UAS
 ```
 
 Dockerfile memakai tiga tahap: `deps` (npm ci), `builder` (next build, output standalone), `runner` (node:20-alpine, user non-root, hanya berkas hasil build).
