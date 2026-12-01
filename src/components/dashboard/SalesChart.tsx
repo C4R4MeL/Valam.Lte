@@ -40,7 +40,7 @@ export function SalesChart({ salesData, paData }: SalesChartProps) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <Card className="bg-white border-border">
+      <Card className="min-w-0 bg-white border-border">
         <CardHeader>
           <CardTitle className="text-lg text-primary">
             Pendapatan Simulasi per Batch
@@ -110,7 +110,7 @@ export function SalesChart({ salesData, paData }: SalesChartProps) {
         </CardContent>
       </Card>
 
-      <Card className="bg-white border-border">
+      <Card className="min-w-0 bg-white border-border">
         <CardHeader>
           <CardTitle className="text-lg text-primary">
             Kadar Patchouli Alcohol (PA) per Batch

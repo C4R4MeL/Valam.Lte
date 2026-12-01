@@ -74,7 +74,7 @@ function LoginForm() {
   }
 
   return (
-    <div className="container flex min-h-[calc(100vh-4rem)] items-center justify-center py-12">
+    <div className="container flex min-h-[calc(100vh-4rem)] items-center justify-center py-8 sm:py-12">
       <div className="w-full max-w-md space-y-4">
         <Card className="bg-white">
           <CardHeader>

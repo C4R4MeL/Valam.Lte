@@ -140,24 +140,26 @@ function CheckoutContent() {
         Kembali ke keranjang
       </Link>
 
-      <h1 className="mt-4 text-3xl font-bold text-primary">Checkout Pesanan</h1>
+      <h1 className="mt-4 text-2xl font-bold text-primary sm:text-3xl">Checkout Pesanan</h1>
       <p className="mt-1 text-sm text-muted-foreground">
         Periksa kembali rincian pesanan Anda sebelum menyelesaikan simulasi pembayaran.
       </p>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_380px]">
-        <CheckoutForm
-          address={address}
-          shippingMethod={shippingMethod}
-          paymentMethod={paymentMethod}
-          totalKg={totalKg}
-          error={error}
-          isSubmitting={isSubmitting}
-          onAddressChange={setAddress}
-          onShippingChange={setShippingMethod}
-          onPaymentChange={setPaymentMethod}
-          onSubmit={handleSubmit}
-        />
+        <div className="min-w-0">
+          <CheckoutForm
+            address={address}
+            shippingMethod={shippingMethod}
+            paymentMethod={paymentMethod}
+            totalKg={totalKg}
+            error={error}
+            isSubmitting={isSubmitting}
+            onAddressChange={setAddress}
+            onShippingChange={setShippingMethod}
+            onPaymentChange={setPaymentMethod}
+            onSubmit={handleSubmit}
+          />
+        </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <OrderSummary
