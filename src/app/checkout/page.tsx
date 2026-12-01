@@ -73,7 +73,7 @@ function CheckoutContent() {
 
   const ongkir = calculateShippingCost(totalKg, shippingMethod);
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
 
@@ -94,7 +94,7 @@ function CheckoutContent() {
     const perusahaanTrimmed = address.perusahaan?.trim();
     const catatanTrimmed = address.catatan?.trim();
 
-    const newOrder = createOrder({
+    const result = await createOrder({
       userId: user.id,
       items: orderItems,
       alamat: {
@@ -112,8 +112,15 @@ function CheckoutContent() {
       total: subtotal + ongkir,
     });
 
+    if (!result.ok) {
+      orderCompletedRef.current = false;
+      setIsSubmitting(false);
+      setError(result.error);
+      return;
+    }
+
     clear();
-    router.replace(`/checkout/sukses?id=${encodeURIComponent(newOrder.id)}`);
+    router.replace(`/checkout/sukses?id=${encodeURIComponent(result.order.id)}`);
   }
 
   if (isCartLoading || (items.length === 0 && !orderCompletedRef.current)) {

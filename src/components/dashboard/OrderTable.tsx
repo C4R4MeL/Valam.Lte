@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -8,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import type { OrderActionResult } from "@/context/OrderContext";
 import {
   getOrderStatusBadgeClass,
   getOrderStatusLabel,
@@ -19,7 +21,10 @@ import type { OrderStatus } from "@/types/order";
 
 type OrderTableProps = {
   orders: SupplierOrderEntry[];
-  onUpdateStatus: (orderId: string, status: OrderStatus) => void;
+  onUpdateStatus: (
+    orderId: string,
+    status: OrderStatus
+  ) => Promise<OrderActionResult>;
 };
 
 function formatOrderDate(isoDate: string): string {
@@ -31,6 +36,20 @@ function formatOrderDate(isoDate: string): string {
 }
 
 export function OrderTable({ orders, onUpdateStatus }: OrderTableProps) {
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
+
+  async function handleStatusChange(orderId: string, nextStatus: OrderStatus) {
+    setStatusError(null);
+    setUpdatingId(orderId);
+    const result = await onUpdateStatus(orderId, nextStatus);
+    setUpdatingId(null);
+
+    if (!result.ok) {
+      setStatusError(result.error);
+    }
+  }
+
   return (
     <Card className="bg-white border-border">
       <CardHeader>
@@ -40,7 +59,15 @@ export function OrderTable({ orders, onUpdateStatus }: OrderTableProps) {
           pemrosesan secara langsung.
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-4">
+        {statusError && (
+          <div
+            role="alert"
+            className="rounded-md border border-error/30 bg-red-50 px-3 py-2 text-xs text-error"
+          >
+            {statusError}
+          </div>
+        )}
         {orders.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border p-8 text-center">
             <p className="text-sm font-medium text-foreground">
@@ -123,13 +150,14 @@ export function OrderTable({ orders, onUpdateStatus }: OrderTableProps) {
                       <select
                         id={`status-${order.id}`}
                         value={order.status}
+                        disabled={updatingId === order.id}
                         onChange={(event) =>
-                          onUpdateStatus(
+                          void handleStatusChange(
                             order.id,
                             event.target.value as OrderStatus
                           )
                         }
-                        className="h-9 rounded-md border border-input bg-background px-2.5 text-xs font-medium text-foreground ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                        className="h-9 rounded-md border border-input bg-background px-2.5 text-xs font-medium text-foreground ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
                       >
                         {ORDER_STATUS_OPTIONS.map((option) => (
                           <option key={option.value} value={option.value}>
